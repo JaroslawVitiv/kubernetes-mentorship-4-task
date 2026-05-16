@@ -1,0 +1,19 @@
+apiVersion: v2
+name: task-4-helm-networking
+description: A Helm chart for Kubernetes networking task with microservices deployment
+
+type: application
+
+version: 0.1.0
+
+appVersion: "1.0.0"
+
+maintainers:
+  - name: Microservices Team
+    email: team@microservices.com
+
+keywords:
+  - kubernetes
+  - networking
+  - helm
+  - microservices

@@ -1,0 +1,117 @@
+# Global values
+global:
+  namespace: microservices
+
+# Eureka Configuration
+eureka:
+  name: eureka
+  replicaCount: 1
+  image:
+    repository: eureka
+    tag: latest
+    pullPolicy: IfNotPresent
+  port: 8761
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "200m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+# Songs Service Configuration
+songsService:
+  name: songs-service
+  replicaCount: 1
+  image:
+    repository: songs-service
+    tag: v6
+    pullPolicy: IfNotPresent
+  containerPort: 8081
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8081
+  env:
+    EUREKA_SERVER: "http://eureka:8761/eureka"
+    EUREKA_URI: "eureka"
+    ENABLE_EUREKA_CLIENT: "true"
+    SONGS_DB_URL: "postgres"
+    SONGS_DB_PORT: "5432"
+  probes:
+    startup:
+      enabled: true
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 30
+    readiness:
+      enabled: true
+      initialDelaySeconds: 20
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 5
+    liveness:
+      enabled: true
+      initialDelaySeconds: 40
+      periodSeconds: 15
+      timeoutSeconds: 5
+      failureThreshold: 3
+
+# Resources Service Configuration
+resourcesService:
+  name: resources-service
+  replicaCount: 1
+  image:
+    repository: resources-service
+    tag: v6
+    pullPolicy: Never
+  containerPort: 8080
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  env:
+    EUREKA_SERVER: "http://eureka:8761/eureka"
+    EUREKA_URI: "eureka"
+    ENABLE_EUREKA_CLIENT: "true"
+    RESOURCES_DB_URL: "postgres"
+    RESOURCES_DB_PORT: "5432"
+  probes:
+    startup:
+      enabled: true
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 30
+    readiness:
+      enabled: true
+      initialDelaySeconds: 20
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 5
+    liveness:
+      enabled: true
+      initialDelaySeconds: 40
+      periodSeconds: 15
+      timeoutSeconds: 5
+      failureThreshold: 3
+
+# Ingress Configuration
+ingress:
+  enabled: true
+  className: ""
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /api/v1/$2
+  hosts:
+    - host: localhost
+      paths:
+        - path: /eureka
+          pathType: Prefix
+        - path: /api/v1/songs(/|$)(.*)
+          pathType: Prefix
+        - path: /api/v1/resources(/|$)(.*)
+          pathType: Prefix
+

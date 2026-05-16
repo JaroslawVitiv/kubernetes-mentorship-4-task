@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.resourcesService.name }}
+  namespace: {{ .Values.global.namespace }}
+spec:
+  replicas: {{ .Values.resourcesService.replicaCount }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.resourcesService.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.resourcesService.name }}
+    spec:
+      containers:
+        - name: {{ .Values.resourcesService.name }}
+          image: {{ .Values.resourcesService.image.repository }}:{{ .Values.resourcesService.image.tag }}
+          imagePullPolicy: {{ .Values.resourcesService.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.resourcesService.containerPort }}
+          startupProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - curl -f http://localhost:{{ .Values.resourcesService.containerPort }}/actuator/health || exit 1
+            initialDelaySeconds: {{ .Values.resourcesService.probes.startup.initialDelaySeconds }}
+            periodSeconds: {{ .Values.resourcesService.probes.startup.periodSeconds }}
+            timeoutSeconds: {{ .Values.resourcesService.probes.startup.timeoutSeconds }}
+            failureThreshold: {{ .Values.resourcesService.probes.startup.failureThreshold }}
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - curl -f http://localhost:{{ .Values.resourcesService.containerPort }}/actuator/health || exit 1
+            initialDelaySeconds: {{ .Values.resourcesService.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.resourcesService.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.resourcesService.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ .Values.resourcesService.probes.readiness.failureThreshold }}
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - curl -f http://localhost:{{ .Values.resourcesService.containerPort }}/actuator/health || exit 1
+            initialDelaySeconds: {{ .Values.resourcesService.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.resourcesService.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.resourcesService.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ .Values.resourcesService.probes.liveness.failureThreshold }}
+          env:
+            - name: EUREKA_SERVER
+              value: "{{ .Values.resourcesService.env.EUREKA_SERVER }}"
+            - name: RESOURCES_DB_URL
+              value: "{{ .Values.resourcesService.env.RESOURCES_DB_URL }}"
+            - name: RESOURCES_DB_PORT
+              value: "{{ .Values.resourcesService.env.RESOURCES_DB_PORT }}"
+            - name: ENABLE_EUREKA_CLIENT
+              value: "{{ .Values.resourcesService.env.ENABLE_EUREKA_CLIENT }}"
+            - name: EUREKA_URI
+              value: "{{ .Values.resourcesService.env.EUREKA_URI }}"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.resourcesService.name }}
+  namespace: {{ .Values.global.namespace }}
+spec:
+  selector:
+    app: {{ .Values.resourcesService.name }}
+  ports:

@@ -1,0 +1,8 @@
+Microservices networking task deployed via Helm.
+
+To access the services:
+- Eureka: http://localhost:8761/eureka
+- Songs Service: http://localhost:8082/api/v1/songs
+- Resources Service: http://localhost:8083/api/v1/resources
+
+Ensure NGINX Ingress is running in the cluster.

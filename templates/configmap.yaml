@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: {{ .Values.global.namespace }}
+data:
+  EUREKA_URL: "http://{{ .Values.eureka.name }}:{{ .Values.eureka.port }}/eureka"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: {{ .Values.global.namespace }}
+data:
+  01-init-songs-table.sql: |
+    CREATE TABLE IF NOT EXISTS song (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(255) NOT NULL,
+      artist VARCHAR(255) NOT NULL,
+      duration INTEGER NOT NULL,
+      genre VARCHAR(255) DEFAULT 'Unknown'
+    );
+  02-init-resources-table.sql: |
+    CREATE TABLE IF NOT EXISTS resource (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(255) NOT NULL,
+      url TEXT NOT NULL
+    );

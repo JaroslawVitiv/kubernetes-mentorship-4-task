@@ -1,0 +1,74 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: eureka-ingress
+  namespace: {{ .Values.global.namespace }}
+spec:
+  ingressClassName: nginx
+  rules:
+  {{- range .Values.ingress.hosts }}
+  - host: {{ .host }}
+    http:
+      paths:
+      - path: /eureka
+        pathType: Prefix
+        backend:
+          service:
+            name: {{ $.Values.eureka.name }}
+            port:
+              number: {{ $.Values.eureka.port }}
+  {{- end }}
+{{- end }}
+
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: songs-ingress
+  namespace: {{ .Values.global.namespace }}
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /api/v1/songs$2
+spec:
+  ingressClassName: nginx
+  rules:
+  {{- range .Values.ingress.hosts }}
+  - host: {{ .host }}
+    http:
+      paths:
+      - path: /api/v1/songs(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: {{ $.Values.songsService.name }}
+            port:
+              number: {{ $.Values.songsService.service.port }}
+  {{- end }}
+{{- end }}
+
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: resources-ingress
+  namespace: {{ .Values.global.namespace }}
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /api/v1/resources$2
+spec:
+  ingressClassName: nginx
+  rules:
+  {{- range .Values.ingress.hosts }}
+  - host: {{ .host }}
+    http:
+      paths:
+      - path: /api/v1/resources(/|$)(.*)
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: {{ $.Values.resourcesService.name }}
+            port:
+              number: {{ $.Values.resourcesService.service.port }}
+  {{- end }}
+{{- end }}

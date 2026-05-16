@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.eureka.name }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: {{ .Values.eureka.name }}
+spec:
+  replicas: {{ .Values.eureka.replicaCount }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.eureka.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.eureka.name }}
+    spec:
+      containers:
+        - name: {{ .Values.eureka.name }}
+          image: {{ .Values.eureka.image.repository }}:{{ .Values.eureka.image.tag }}
+          imagePullPolicy: {{ .Values.eureka.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.eureka.port }}
+
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "default"
+
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: {{ .Values.eureka.port }}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: {{ .Values.eureka.port }}
+            initialDelaySeconds: 40
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          resources:
+            requests:
+              memory: {{ .Values.eureka.resources.requests.memory }}
+              cpu: {{ .Values.eureka.resources.requests.cpu }}
+            limits:
+              memory: {{ .Values.eureka.resources.limits.memory }}
+              cpu: {{ .Values.eureka.resources.limits.cpu }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.eureka.name }}
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: {{ .Values.eureka.name }}
+spec:
+  type: {{ .Values.eureka.service.type }}
+  selector:
+    app: {{ .Values.eureka.name }}
+  ports:
+    - name: http
+      port: {{ .Values.eureka.port }}
+      targetPort: {{ .Values.eureka.port }}

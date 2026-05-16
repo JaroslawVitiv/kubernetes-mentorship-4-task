@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.songsService.name }}
+  namespace: {{ .Values.global.namespace }}
+spec:
+  replicas: {{ .Values.songsService.replicaCount }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.songsService.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.songsService.name }}
+    spec:
+      containers:
+        - name: {{ .Values.songsService.name }}
+          image: {{ .Values.songsService.image.repository }}:{{ .Values.songsService.image.tag }}
+          imagePullPolicy: {{ .Values.songsService.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.songsService.containerPort }}
+          startupProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - curl -f http://localhost:{{ .Values.songsService.containerPort }}/actuator/health || exit 1
+            initialDelaySeconds: {{ .Values.songsService.probes.startup.initialDelaySeconds }}
+            periodSeconds: {{ .Values.songsService.probes.startup.periodSeconds }}
+            timeoutSeconds: {{ .Values.songsService.probes.startup.timeoutSeconds }}
+            failureThreshold: {{ .Values.songsService.probes.startup.failureThreshold }}
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - curl -f http://localhost:{{ .Values.songsService.containerPort }}/actuator/health || exit 1
+            initialDelaySeconds: {{ .Values.songsService.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.songsService.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.songsService.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ .Values.songsService.probes.readiness.failureThreshold }}
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - curl -f http://localhost:{{ .Values.songsService.containerPort }}/actuator/health || exit 1
+            initialDelaySeconds: {{ .Values.songsService.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.songsService.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.songsService.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ .Values.songsService.probes.liveness.failureThreshold }}
+          env:
+            - name: EUREKA_SERVER
+              value: "{{ .Values.songsService.env.EUREKA_SERVER }}"
+            - name: SONGS_DB_URL
+              value: "{{ .Values.songsService.env.SONGS_DB_URL }}"
+            - name: SONGS_DB_PORT
+              value: "{{ .Values.songsService.env.SONGS_DB_PORT }}"
+            - name: ENABLE_EUREKA_CLIENT
+              value: "{{ .Values.songsService.env.ENABLE_EUREKA_CLIENT }}"
+            - name: EUREKA_URI
+              value: "{{ .Values.songsService.env.EUREKA_URI }}"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.songsService.name }}
+  namespace: {{ .Values.global.namespace }}
+spec:
+  selector:
+    app: {{ .Values.songsService.name }}
+  ports:
+    - port: {{ .Values.songsService.service.port }}
+      targetPort: {{ .Values.songsService.service.targetPort }}
+  type: {{ .Values.songsService.service.type }}
